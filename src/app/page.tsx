@@ -161,8 +161,9 @@ export default function Home() {
               <label>Bedrooms<input name="bedrooms" required placeholder="e.g. Studio, 1, 2, 3" /></label>
             </div>
             <label className="description-label">Property description<textarea name="description" required rows={4} placeholder="Describe the property, key features and availability..." /></label>
-            <button className="property-submit" type="submit">Send property details on WhatsApp <span aria-hidden="true">↗</span></button>
-            <p className="form-footnote">Your WhatsApp app will open with the details filled in. You can then attach property photos before sending.</p>
+            <button className="property-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? "Submitting..." : "Submit property for review"} <span aria-hidden="true">↗</span></button>
+            {submitStatus && <p className="form-status" role="status">{submitStatus}</p>}
+            <p className="form-footnote">Your details are saved for review. Property photos can be added after submission.</p>
           </form>
         </div>
       </section>
