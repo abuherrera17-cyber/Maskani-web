@@ -46,7 +46,8 @@ export default function Home() {
     event.preventDefault();
     setSubmitStatus("");
     setIsSubmitting(true);
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const data = new FormData(form);
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!supabaseUrl || !supabaseKey) {
@@ -90,7 +91,7 @@ export default function Home() {
         const detail = await response.text();
         throw new Error(detail || "Submission failed");
       }
-      event.currentTarget.reset();
+      form.reset();
       setSubmitStatus("Thank you! Your property has been submitted for review. It is not live yet.");
     } catch (error) {
       console.error("Maskani property submission failed", error);
