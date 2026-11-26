@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { FormEvent } from "react";
 
 type HomeListing = {
   id: number; title: string; area: string; price: number; beds: string;
@@ -18,6 +19,8 @@ const money = (amount: number) => new Intl.NumberFormat("en-KE", { maximumFracti
 export default function Home() {
   const [location, setLocation] = useState("");
   const [budget, setBudget] = useState("any");
+  const [submitStatus, setSubmitStatus] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const filteredHomes = useMemo(() => homes.filter((home) => {
     const query = location.trim().toLowerCase();
     const matchesLocation = !query || home.area.toLowerCase().includes(query);
@@ -39,25 +42,62 @@ export default function Home() {
   }
   function clearFilters() { setLocation(""); setBudget("any"); }
 
-  function submitProperty(event: FormEvent<HTMLFormElement>) {
+  async function submitProperty(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setSubmitStatus("");
+    setIsSubmitting(true);
     const data = new FormData(event.currentTarget);
-    const message = [
-      "Hello Maskani, I would like to submit a rental property.",
-      "",
-      "Name: " + data.get("name"),
-      "I am a: " + data.get("role"),
-      "Phone: " + data.get("phone"),
-      "Email: " + (data.get("email") || "Not provided"),
-      "Property location: " + data.get("area"),
-      "Property type: " + data.get("type"),
-      "Monthly rent (KSh): " + data.get("rent"),
-      "Bedrooms: " + data.get("bedrooms"),
-      "Description: " + data.get("description"),
-      "",
-      "I can send property photos and any supporting details on WhatsApp."
-    ].join("\n");
-    window.open("https://wa.me/254794747036?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !supabaseKey) {
+      setSubmitStatus("The property submission service is not configured yet. Please try again later.");
+      setIsSubmitting(false);
+      return;
+    }
+    const propertyType = String(data.get("type") || "");
+    const bedroomInput = String(data.get("bedrooms") || "").trim();
+    const bedroomCount = Number.parseInt(bedroomInput, 10);
+    const area = String(data.get("area") || "").trim();
+    const rent = Number(data.get("rent"));
+    const description = String(data.get("description") || "").trim();
+    const title = `${bedroomInput && Number.isFinite(bedroomCount) ? bedroomCount + "-bedroom " : ""}${propertyType.toLowerCase()} in ${area}`;
+    const payload = {
+      title,
+      description,
+      location: area,
+      property_type: propertyType,
+      rent_kes: rent,
+      bedrooms: Number.isFinite(bedroomCount) ? bedroomCount : 0,
+      bathrooms: 0,
+      images: [],
+      advertiser_name: String(data.get("name") || "").trim(),
+      advertiser_phone: String(data.get("phone") || "").trim(),
+      advertiser_role: String(data.get("role") || ""),
+      status: "pending"
+    };
+    try {
+      const response = await fetch(`${supabaseUrl}/rest/v1/properties`, {
+        method: "POST",
+        headers: {
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal"
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) {
+        const detail = await response.text();
+        throw new Error(detail || "Submission failed");
+      }
+      event.currentTarget.reset();
+      setSubmitStatus("Thank you! Your property has been submitted for review. It is not live yet.");
+    } catch (error) {
+      console.error("Maskani property submission failed", error);
+      setSubmitStatus("We couldn’t submit your property. Please try again in a moment.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
