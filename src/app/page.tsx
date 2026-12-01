@@ -69,10 +69,11 @@ export default function Home() {
       property_type: propertyType,
       rent_kes: rent,
       bedrooms: Number.isFinite(bedroomCount) ? bedroomCount : 0,
-      bathrooms: 0,
+      bathrooms: null,
       images: [],
       advertiser_name: String(data.get("name") || "").trim(),
       advertiser_phone: String(data.get("phone") || "").trim(),
+      advertiser_email: String(data.get("email") || "").trim() || null,
       advertiser_role: String(data.get("role") || ""),
       status: "pending"
     };
@@ -163,7 +164,7 @@ export default function Home() {
             <label className="description-label">Property description<textarea name="description" required rows={4} placeholder="Describe the property, key features and availability..." /></label>
             <button className="property-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? "Submitting..." : "Submit property for review"} <span aria-hidden="true">↗</span></button>
             {submitStatus && <p className="form-status" role="status">{submitStatus}</p>}
-            <p className="form-footnote">Your details are saved for review. Property photos can be added after submission.</p>
+            <p className="form-footnote">Your details are saved only after successful submission. Property photos can be added after submission.</p>
           </form>
         </div>
       </section>
